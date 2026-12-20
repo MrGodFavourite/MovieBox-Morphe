@@ -247,7 +247,7 @@ def resolve_download_url_via_eapi(app_id: str, file_id: str) -> str:
         form_data = {"identifier": identifier, "timestamp": ts, "hmac": signature}
         try:
             resp = requests.post(
-                f"{api_host}/eapi/auth/token",
+                f"{api_host}/eapi/auth/token?identifier={identifier}",
                 headers=auth_headers,
                 data=form_data,
                 timeout=30,
