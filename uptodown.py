@@ -250,7 +250,7 @@ def download_moviebox_version(
 
     # Paginate Uptodown's JSON versions endpoint if not on page 1
     if not download_page_url and app_id:
-        for page in range(2, max_pages + 1):
+        for page in range(1, max_pages + 1):
             api_url = f"{UPTODOWN_BASE}/android/apps/{app_id}/versions/{page}"
             print(f"  -> Checking Uptodown versions page {page}: {api_url}")
             try:
