@@ -1,39 +1,80 @@
-# MovieBox Morphe Builder
+<div align="center">
 
-Builds patched **MovieBox** phone APKs (`com.community.oneroom`) with [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches), automatically, on GitHub Actions.
+# 🎬 MovieBox Morphe
 
-## Download
+**Automated MovieBox builds, patched with [hxreborn's Morphe patches](https://github.com/hxreborn/morphe-patches)**
 
-Open the **Releases** page and get the `universal.apk` file. It works on both 64-bit and 32-bit ARM devices. The patches require Android 10 or newer.
+[![Build](https://github.com/MrGodFavourite/MovieBox-Morphe/actions/workflows/build.yml/badge.svg)](https://github.com/MrGodFavourite/MovieBox-Morphe/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/MrGodFavourite/MovieBox-Morphe?label=release)](https://github.com/MrGodFavourite/MovieBox-Morphe/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MrGodFavourite/MovieBox-Morphe/total)](https://github.com/MrGodFavourite/MovieBox-Morphe/releases)
 
-## What it does
+### [⬇️ Download the latest APK](https://github.com/MrGodFavourite/MovieBox-Morphe/releases/latest)
 
-1. Checks for new stable patches every 6 hours.
-2. Builds only when MovieBox phone patches changed.
-3. Reads the supported MovieBox version from the patches (not always the newest app).
-4. Downloads that version from [Uptodown](https://com-community-oneroom.en.uptodown.com/android) and verifies its signature.
-5. Applies all compatible patches, signs a universal APK and publishes a release.
+</div>
 
-## Updates on your phone
+---
 
-The app has no built-in updater. Install [Obtainium](https://github.com/ImranR98/Obtainium), add this repository's URL. It tells you when a new release is out.
+## ✨ Features
 
-## Signing key (set up once)
+- **Automatic:** checks for new stable patches every 6 hours.
+- **Selective:** builds only when the MovieBox phone patches change.
+- **Verified:** checks the original APK's signing certificate before patching.
+- **Universal:** one APK for both 64-bit and 32-bit ARM devices.
 
-Without a fixed key, each build is signed differently and you must uninstall before updating. In Termux:
+## 📱 Install
 
-```bash
-pkg update
-pkg install openjdk-17 gh
-keytool -genkeypair -keystore moviebox.keystore -alias moviebox -keyalg RSA -keysize 2048 -validity 10000
-gh auth login
-base64 -w 0 moviebox.keystore | gh secret set KEYSTORE_BASE64 -R MrGodFavourite/MovieBox-Morphe
-gh secret set KEYSTORE_PASSWORD -R MrGodFavourite/MovieBox-Morphe
-gh secret set KEYSTORE_ALIAS -b moviebox -R MrGodFavourite/MovieBox-Morphe
+| Requirement | Details |
+| --- | --- |
+| Android | 10 or newer |
+| CPU | `arm64-v8a` or `armeabi-v7a` |
+| File | `MovieBox-…-universal.apk` |
+
+1. Open the [latest release](https://github.com/MrGodFavourite/MovieBox-Morphe/releases/latest).
+2. Download the APK and open it.
+3. Allow installation from your browser if Android asks.
+
+> [!NOTE]
+> If you have the official MovieBox installed, uninstall it first. The signatures differ.
+
+## 🔄 Updates
+
+The app has no built-in updater. To get update notifications, add this repository to [Obtainium](https://github.com/ImranR98/Obtainium):
+
+```
+https://github.com/MrGodFavourite/MovieBox-Morphe
 ```
 
-When asked for a password, use the same one each time. Back up `moviebox.keystore` and never commit it.
+## ⚙️ How it works
 
-## Run manually
+```mermaid
+flowchart TD
+    A[New patch release] --> B{MovieBox changed?}
+    B -- No --> C[Skip]
+    B -- Yes --> D[Download supported APK]
+    D --> E[Verify, patch and sign]
+    E --> F[Publish release]
+```
 
-**Actions → Build MovieBox Morphe APK → Run workflow.** Turn on `force` to rebuild. If Uptodown fails, paste a direct link to the stock APK in `apk_url`.
+The patches decide which MovieBox version is used, so it may not be the newest one. The APK comes from [Uptodown](https://com-community-oneroom.en.uptodown.com/android).
+
+## 🛠️ Manual build
+
+Go to **Actions → Build MovieBox Morphe APK → Run workflow**.
+
+| Option | Use |
+| --- | --- |
+| `force` | Rebuild even if nothing changed |
+| `tag` | Build a specific patch version |
+| `apk_url` | Direct link to the original APK, if Uptodown fails |
+| `no_release` | Build without publishing a release |
+
+## 🙏 Credits
+
+- [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches): patches
+- [MorpheApp](https://github.com/MorpheApp): patcher
+
+---
+
+<div align="center">
+<sub>Unofficial project, not affiliated with MovieBox or Morphe.</sub>
+</div>
