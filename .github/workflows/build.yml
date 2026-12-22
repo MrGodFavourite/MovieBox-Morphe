@@ -100,6 +100,13 @@ jobs:
             python -u main.py $ARGS
           fi
 
+      - name: Pass build result to the release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-morphe
+          path: out/
+          if-no-files-found: ignore
+
       - name: Upload APK artifact on dry-run (--no-release)
         if: ${{ inputs.no_release }}
         uses: actions/upload-artifact@v4
@@ -161,6 +168,13 @@ jobs:
           if [ -n "$APK_URL" ]; then ARGS+=(--apk-url "$APK_URL"); fi
           python -u miku.py "${ARGS[@]}"
 
+      - name: Pass build result to the release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-miku
+          path: out/
+          if-no-files-found: ignore
+
       - name: Upload APK artifact on dry-run
         if: ${{ inputs.no_release }}
         uses: actions/upload-artifact@v4
@@ -168,3 +182,30 @@ jobs:
           name: moviebox-miku-apk
           path: work/MovieBox-Miku-*.apk
           if-no-files-found: ignore
+
+  release:
+    needs: [build, miku]
+    # Runs even if one app was skipped or failed
+    if: ${{ !cancelled() && !inputs.no_release }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r requirements.txt
+
+      - name: Download build results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+          merge-multiple: true
+
+      - name: Publish one release with both apps
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -u release.py

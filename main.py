@@ -14,8 +14,8 @@ from github_api import (
     download_release_asset,
     get_last_built_state,
     get_latest_upstream_release,
-    publish_release,
 )
+from release import save_part
 from patches import (
     PACKAGE_NAME,
     compute_moviebox_metadata_hash,
@@ -133,7 +133,7 @@ def main() -> int:
     print(f"[STEP 6] Patching MovieBox v{target_version} with ALL {len(patches_to_apply)} patches...")
     patched = "work/patched-unsigned.apk"
     patch_moviebox_apk(cli_path, mpp_path, stock_apk, patches_to_apply, patched)
-    outputs = [sign_universal(patched, f"work/MovieBox-v{target_version}-morphe-{upstream_tag}")]
+    outputs = [sign_universal(patched, f"work/MovieBox-Morphe-v{target_version}-{upstream_tag}")]
 
     state_payload = json.dumps({
         "upstream_tag": upstream_tag,
@@ -165,10 +165,8 @@ def main() -> int:
         print(f"[DONE] --no-release set. Built APKs: {outputs}")
         return 0
 
-    print(f"[STEP 7] Publishing GitHub Release {upstream_tag}...")
-    title = f"MovieBox v{target_version} ({upstream_tag})"
-    publish_release(upstream_tag, outputs, title=title, notes=notes, prerelease=is_pre)
-    print("[DONE] Release published successfully.")
+    print("[STEP 7] Handing the APK to the release job...")
+    save_part("morphe", outputs, notes, prerelease=is_pre)
     return 0
 
 

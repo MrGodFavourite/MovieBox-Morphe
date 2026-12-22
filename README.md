@@ -7,7 +7,7 @@
 [![Build](https://github.com/MrGodFavourite/MovieBox-Morphe/actions/workflows/build.yml/badge.svg)](https://github.com/MrGodFavourite/MovieBox-Morphe/actions/workflows/build.yml)
 [![Downloads](https://img.shields.io/github/downloads/MrGodFavourite/MovieBox-Morphe/total)](https://github.com/MrGodFavourite/MovieBox-Morphe/releases)
 
-### [⬇️ MovieBox Morphe](https://github.com/MrGodFavourite/MovieBox-Morphe/releases?q=Morphe) · [⬇️ MovieBox Miku](https://github.com/MrGodFavourite/MovieBox-Morphe/releases?q=Miku)
+### [⬇️ MovieBox Morphe](https://github.com/MrGodFavourite/MovieBox-Morphe/releases/latest) · [⬇️ MovieBox Miku](https://github.com/MrGodFavourite/MovieBox-Morphe/releases/latest)
 
 </div>
 
@@ -15,10 +15,12 @@
 
 ## 📦 The two apps
 
-| App | Patches | MovieBox version | Release name |
+Every release has both apps, each with its own download link.
+
+| App | Patches | MovieBox version | File name |
 | --- | --- | --- | --- |
-| MovieBox Morphe | [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) | Chosen by the patches | `MovieBox v… (v…)` |
-| MovieBox Miku | [naitiktuxx/mikupatches](https://github.com/naitiktuxx/mikupatches) (MovieBox only) | Chosen by the patches | `MovieBox Miku v…` |
+| MovieBox Morphe | [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) | Chosen by the patches | `MovieBox-Morphe-…apk` |
+| MovieBox Miku | [naitiktuxx/mikupatches](https://github.com/naitiktuxx/mikupatches) (MovieBox only) | Chosen by the patches | `MovieBox-Miku-…apk` |
 
 MovieBox Miku appears as **Miku** on your phone. Its built-in update button checks this repository, so the repository must be public for it to work. It gets the default patches except `optimize_arm64_size`, which would remove 32-bit support.
 
@@ -35,7 +37,7 @@ MovieBox Miku appears as **Miku** on your phone. Its built-in update button chec
 | --- | --- |
 | Android | 10 or newer |
 | CPU | `arm64-v8a` or `armeabi-v7a` |
-| File | `MovieBox-…-morphe-…apk` or `MovieBox-Miku-…apk` |
+| File | `MovieBox-Morphe-…apk` or `MovieBox-Miku-…apk` |
 
 1. Open the [releases page](https://github.com/MrGodFavourite/MovieBox-Morphe/releases) and pick the app you want.
 2. Download the APK and open it.
@@ -50,7 +52,7 @@ For update notifications, add this repository to [Obtainium](https://github.com/
 
 | App | APK filter |
 | --- | --- |
-| MovieBox Morphe | `morphe` |
+| MovieBox Morphe | `Morphe` |
 | MovieBox Miku | `Miku` |
 
 ```

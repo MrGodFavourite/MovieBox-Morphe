@@ -18,7 +18,8 @@ import zipfile
 import requests
 
 from builder import build_tool, sign_universal
-from github_api import _api_headers, get_last_built_state, publish_release
+from github_api import _api_headers, get_last_built_state
+from release import save_part
 from uptodown import EXPECTED_SIGNER_SHA256, _HttpClient
 
 MIKU_REPO = "naitiktuxx/mikupatches"
@@ -41,7 +42,7 @@ def retarget_updater(own_repo: str) -> str:
         (f"https://raw.githubusercontent.com/{author}/metadata/latest.json", metadata),
         (f"https://api.github.com/repos/{author}/releases/latest", metadata),
         (f"https://github.com/{author}/releases/latest", metadata),
-        (f"https://github.com/{author}/releases/tag/", f"{repo_url}/releases/tag/miku-"),
+        (f"https://github.com/{author}/releases/tag/", f"{repo_url}/releases/latest?miku="),
         ("https://naitiktuxx.github.io/mikupatches/", f"{repo_url}/releases?q=Miku"),
         ("naitiktuxx.github.io/mikupatches", f"github.com/{own_repo}"),
         ("naitiktuxx.github.io", "github.com"),
@@ -187,7 +188,7 @@ def main() -> int:
         print(f"[WARN] APK is not universal, it only has: {abis}")
 
     short = commit[:7]
-    tag = f"miku-v{app_version}"
+    tag = f"miku-v{app_version}"  # version label read by the in-app updater
     output = sign_universal(patched, f"work/MovieBox-Miku-v{app_version}")
     if not args.no_release:
         match = "matches" if signer == EXPECTED_SIGNER_SHA256 else "does NOT match"
@@ -200,10 +201,8 @@ def main() -> int:
             f"- **Stock APK signer:** `{signer}` ({match} the known MovieBox certificate)\n\n"
             f"<!-- miku-state: {state} -->"
         )
-        publish_release(tag, [output], title=f"MovieBox Miku v{app_version} (MovieBox {version})",
-                        notes=notes, latest=False)
-        publish_metadata(own_repo, {"version": app_version, "tag_name": tag, "name": tag,
-                                    "version_code": version_code, "draft": False})
+        save_part("miku", [output], notes, metadata={"version": app_version, "tag_name": tag, "name": tag,
+                                                     "version_code": version_code, "draft": False})
     print(f"[DONE] {output}")
     return 0
 
