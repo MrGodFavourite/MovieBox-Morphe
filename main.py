@@ -44,7 +44,7 @@ def main() -> int:
     own_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
 
     print(f"[STEP 1] Checking latest release in {UPSTREAM_REPO}...")
-    upstream_rel = get_latest_upstream_release(UPSTREAM_REPO, tag=args.tag)
+    upstream_rel = get_latest_upstream_release(UPSTREAM_REPO, tag=args.tag, include_prereleases=True)
     upstream_tag = upstream_rel["tag_name"]
     is_pre = bool(upstream_rel.get("prerelease", False))
     print(f"  -> Upstream target tag: {upstream_tag}")
@@ -155,7 +155,8 @@ def main() -> int:
         f"[hxreborn/morphe-patches {upstream_tag}](https://github.com/{UPSTREAM_REPO}/releases/tag/{upstream_tag}).\n\n"
         f"- **App version:** `{target_version}`\n"
         f"- **APK:** universal (arm64-v8a and armeabi-v7a)\n"
-        f"- **Source APK:** signing certificate verified\n\n"
+        f"- **Source APK:** signing certificate verified\n"
+        f"- **Patch channel:** {'pre-release' if is_pre else 'stable'}\n\n"
         f"### Applied Patches ({len(patches_to_apply)})\n{patches_bullets}"
         f"{changes_section}\n\n"
         f"<!-- moviebox-state: {state_payload} -->"
@@ -166,7 +167,7 @@ def main() -> int:
         return 0
 
     print("[STEP 7] Handing the APK to the release job...")
-    save_part("morphe", outputs, notes, prerelease=is_pre)
+    save_part("morphe", outputs, notes)
     return 0
 
 

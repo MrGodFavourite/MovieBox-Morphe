@@ -26,7 +26,7 @@ MovieBox Miku appears as **Miku** on your phone. Its built-in update button chec
 
 ## ✨ Features
 
-- **Automatic:** checks both patch sources every 6 hours.
+- **Automatic:** checks both patch sources every 6 hours, including Morphe pre-release patches.
 - **Selective:** builds an app only when its MovieBox patches change.
 - **Signature checks:** Morphe requires the known MovieBox certificate. Miku records the signer of its first build and stops if it changes.
 - **Universal:** one APK per app for 64-bit and 32-bit ARM, when the stock APK includes both.
