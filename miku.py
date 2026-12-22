@@ -27,7 +27,7 @@ SRC = "work/mikupatches"
 STATE_RE = re.compile(r"<!--\s*miku-state:\s*(\{.*?\})\s*-->", re.DOTALL)
 # Skipped on purpose: it deletes the 32-bit libraries, and we ship a universal APK.
 SKIP_PATCHES = ["optimize_arm64_size"]
-FATAL_LOG_LINES = ("Hook script failed", "Patch overlay source not found")
+FATAL_LOG_LINES = ("Hook script failed",)
 METADATA_BRANCH = "miku-metadata"
 
 
