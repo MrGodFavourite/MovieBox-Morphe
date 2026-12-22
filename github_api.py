@@ -67,12 +67,14 @@ def get_latest_upstream_release(
     raise RuntimeError(f"No suitable release with a .mpp asset found in {repo}.")
 
 
-def get_last_built_state(own_repo: str) -> dict[str, Any] | None:
+def get_last_built_state(
+    own_repo: str, marker: re.Pattern[str] = STATE_MARKER_RE
+) -> dict[str, Any] | None:
     """Inspect the latest release in our own repository to find the last built upstream tag."""
     if not own_repo:
         return None
 
-    url = f"https://api.github.com/repos/{own_repo}/releases?per_page=10"
+    url = f"https://api.github.com/repos/{own_repo}/releases?per_page=100"
     resp = requests.get(url, headers=_api_headers(), timeout=60)
     if resp.status_code == 404:
         return None
@@ -83,7 +85,7 @@ def get_last_built_state(own_repo: str) -> dict[str, Any] | None:
         if rel.get("draft"):
             continue
         body = rel.get("body") or ""
-        match = STATE_MARKER_RE.search(body)
+        match = marker.search(body)
         if match:
             try:
                 data = json.loads(match.group(1))
@@ -207,6 +209,7 @@ def publish_release(
     title: str,
     notes: str,
     prerelease: bool = False,
+    latest: bool = True,
 ) -> None:
     """Create or update a GitHub Release using the `gh` CLI."""
     view = subprocess.run(["gh", "release", "view", tag], capture_output=True, text=True)
@@ -219,4 +222,6 @@ def publish_release(
     cmd = ["gh", "release", "create", tag, *apk_paths, "--title", title, "--notes", notes]
     if prerelease:
         cmd.append("--prerelease")
+    if not latest:
+        cmd.append("--latest=false")
     subprocess.run(cmd, check=True)
