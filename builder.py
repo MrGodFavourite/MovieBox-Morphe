@@ -9,6 +9,18 @@ import shutil
 import subprocess
 
 
+def build_tool(name: str) -> str:
+    """Locate zipalign/apksigner in the Android SDK preinstalled on GitHub runners."""
+    home = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
+    found = glob.glob(os.path.join(home, "build-tools", "*", name))
+    if found:
+        return max(found, key=lambda p: [int(x) for x in re.findall(r"\d+", p.split(os.sep)[-2])])
+    path = shutil.which(name)
+    if not path:
+        raise RuntimeError(f"{name} not found. Install Android build-tools.")
+    return path
+
+
 def ensure_keystore(
     keystore_path: str = "ks.keystore",
     password: str = "123456789",
@@ -42,57 +54,27 @@ def ensure_keystore(
     return keystore_path, ks_pass, ks_alias, ks_key_pass
 
 
-def patch_moviebox_apk(
-    cli_path: str,
-    mpp_path: str,
-    input_apk: str,
-    patches: list[str],
-    output_apk: str,
-) -> str:
-    """Apply all compatible MovieBox patches using Morphe CLI and move the signed APK to `output_apk`."""
-    ks_path, ks_pass, ks_alias, ks_key_pass = ensure_keystore()
-
-    cmd = [
-        "java", "-jar", cli_path,
-        "patch",
-        "-p", mpp_path,
-        "--keystore", ks_path,
-        "--keystore-password", ks_pass,
-        "--keystore-entry-alias", ks_alias,
-        "--keystore-entry-password", ks_key_pass,
-    ]
-    for patch_name in patches:
-        cmd += ["-e", patch_name]
+def patch_moviebox_apk(cli_path, mpp_path, input_apk, patches, output_apk):
+    """Patch the universal APK once, leaving it unsigned."""
+    cmd = ["java", "-jar", cli_path, "patch", "-p", mpp_path, "--unsigned", "-o", output_apk]
+    for name in patches:
+        cmd += ["-e", name]
     cmd.append(input_apk)
-
-    print(f"  -> Running Morphe CLI with {len(patches)} patches:")
-    for p in patches:
-        print(f"       - {p}")
-
-    before_apks = set(glob.glob("*.apk") + glob.glob("work/*.apk"))
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-
-    if res.stdout:
-        print(res.stdout)
-    if res.returncode != 0:
-        if res.stderr:
-            print(res.stderr)
-        raise RuntimeError(f"Morphe CLI patching failed with exit code {res.returncode}")
-
-    combined = f"{res.stdout}\n{res.stderr}"
-    match = re.search(r"Saved to\s+([^\r\n]+)", combined)
-    cli_output = match.group(1).strip() if match else None
-
-    if not cli_output or not os.path.exists(cli_output):
-        after_apks = set(glob.glob("*.apk") + glob.glob("work/*.apk")) - before_apks
-        candidates = [p for p in after_apks if os.path.abspath(p) != os.path.abspath(input_apk)]
-        if not candidates:
-            raise RuntimeError("Morphe CLI succeeded but output APK path could not be located.")
-        cli_output = max(candidates, key=os.path.getmtime)
-
-    os.makedirs(os.path.dirname(output_apk) or ".", exist_ok=True)
-    if os.path.exists(output_apk):
-        os.remove(output_apk)
-    shutil.move(cli_output, output_apk)
-    print(f"  -> [SUCCESS] Built {output_apk} ({os.path.getsize(output_apk) / (1024 * 1024):.2f} MB)")
+    subprocess.run(cmd, check=True)
+    if not os.path.exists(output_apk):
+        raise RuntimeError("Morphe CLI finished but produced no APK.")
     return output_apk
+
+
+def sign_universal(patched_apk, prefix):
+    """Align and sign the patched APK as a single universal APK."""
+    ks_path, ks_pass, ks_alias, ks_key_pass = ensure_keystore()
+    out = f"{prefix}-universal.apk"
+    subprocess.run([build_tool("zipalign"), "-f", "-P", "16", "4", patched_apk, out], check=True)
+    subprocess.run(
+        [build_tool("apksigner"), "sign", "--ks", ks_path, "--ks-key-alias", ks_alias,
+         "--ks-pass", "env:KS_PASS", "--key-pass", "env:KEY_PASS", out],
+        check=True, env={**os.environ, "KS_PASS": ks_pass, "KEY_PASS": ks_key_pass},
+    )
+    print(f"  -> [SUCCESS] {out} ({os.path.getsize(out) / 1048576:.1f} MB)")
+    return out

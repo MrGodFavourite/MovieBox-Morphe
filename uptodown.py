@@ -21,6 +21,8 @@ from typing import Any
 import requests
 from bs4 import BeautifulSoup
 
+from builder import build_tool
+
 UPTODOWN_BASE = "https://com-community-oneroom.en.uptodown.com"
 UPTODOWN_VERSIONS_URL = f"{UPTODOWN_BASE}/android/versions"
 EXPECTED_SIGNER_SHA256 = "03d4b741632d136bc23e2de4c6adcdb7712f1980b619c183221801730bbd0410"
@@ -226,46 +228,27 @@ def resolve_download_url_via_eapi(app_id: str, file_id: str) -> str:
         "Accept": "application/json",
     }
 
-    token = None
-    last_err = None
-    # Try signing timestamp (documented by Morphe-AutoBuilds/Obtainium), with identifier+timestamp fallback
-    for sign_mode in ("timestamp", "id_ts", "ts_id"):
-        identifier = secrets.token_hex(8)
-        ts = str(int(time.time()))
-        if sign_mode == "timestamp":
-            msg = ts
-        elif sign_mode == "id_ts":
-            msg = f"{identifier}{ts}"
-        else:
-            msg = f"{ts}{identifier}"
-
-        signature = hmac.new(hmac_key.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
-        auth_headers = {
-            **base_headers,
-            "Content-Type": "application/x-www-form-urlencoded",
-        }
-        form_data = {"identifier": identifier, "timestamp": ts, "hmac": signature}
-        try:
-            resp = requests.post(
-                f"{api_host}/eapi/auth/token?identifier={identifier}",
-                headers=auth_headers,
-                data=form_data,
-                timeout=30,
-            )
-            if resp.status_code == 200:
-                body = resp.json()
-                data = body.get("data") if isinstance(body.get("data"), dict) else body
-                tok = (data or {}).get("token") or (data or {}).get("access_token")
-                if tok:
-                    token = str(tok)
-                    print(f"  -> [uptodown-eapi] Acquired anonymous bearer token (mode={sign_mode}).")
-                    break
-            last_err = f"HTTP {resp.status_code}: {resp.text[:200]}"
-        except Exception as exc:
-            last_err = str(exc)
-
+    # Same form the official Uptodown app sends (mirrors Obtainium)
+    identifier = secrets.token_hex(8)
+    ts = str(int(time.time()))
+    form_data = {
+        "identifier": identifier,
+        "id_plataforma": "13",
+        "lang": "en",
+        "unixtime": ts,
+        "hmac": hmac.new(hmac_key.encode(), ts.encode(), hashlib.sha256).hexdigest(),
+    }
+    resp = requests.post(
+        f"{api_host}/eapi/auth/token?identifier={identifier}",
+        headers={**base_headers, "Content-Type": "application/x-www-form-urlencoded"},
+        data=form_data,
+        timeout=30,
+    )
+    if resp.status_code != 200:
+        raise RuntimeError(f"Uptodown eAPI auth failed: HTTP {resp.status_code}: {resp.text[:200]}")
+    token = resp.json().get("token")
     if not token:
-        raise RuntimeError(f"Uptodown eAPI auth failed: {last_err}")
+        raise RuntimeError(f"Uptodown eAPI auth returned no token: {resp.text[:200]}")
 
     dl_url_endpoint = f"{api_host}/eapi/apps/{app_id}/file/{file_id}/downloadUrl"
     dl_headers = {
@@ -288,27 +271,24 @@ def resolve_download_url_via_eapi(app_id: str, file_id: str) -> str:
 def verify_apk_signer(apk_path: str, expected_sha256: str = EXPECTED_SIGNER_SHA256) -> bool:
     """Verify the stock APK's signing certificate SHA-256 matches hxreborn's expected MovieBox signer."""
     res = subprocess.run(
-        ["keytool", "-printcert", "-jarfile", apk_path],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+        [build_tool("apksigner"), "verify", "--print-certs", apk_path],
+        capture_output=True, text=True, errors="replace",
     )
-    if res.returncode != 0:
-        print(f"  -> [WARN] keytool failed to inspect {apk_path}: {res.stderr.strip()}")
+    digests = re.findall(r"certificate SHA-256 digest:\s*([0-9a-f]{64})", res.stdout)
+    if res.returncode != 0 or expected_sha256.lower() not in digests:
+        print(f"  -> [ERROR] APK signer check failed: {digests or res.stderr.strip()}")
         return False
-
-    match = re.search(r"SHA256:\s*([0-9A-Fa-f:]+)", res.stdout)
-    if not match:
-        print("  -> [WARN] Could not find SHA256 certificate digest in keytool output.")
-        return False
-
-    actual = match.group(1).replace(":", "").lower()
-    if actual != expected_sha256.lower():
-        print(f"  -> [ERROR] APK signer mismatch! Expected {expected_sha256}, got {actual}")
-        return False
-    print(f"  -> [OK] Verified stock MovieBox signing certificate ({actual[:16]}...).")
+    print("  -> [OK] Verified stock MovieBox signing certificate.")
     return True
+
+
+def download_from_url(url: str, dest_path: str, verify_signature: bool = True) -> str:
+    """Manual fallback: download a stock APK from a direct link."""
+    _HttpClient().download_file(url, dest_path)
+    if verify_signature and not verify_apk_signer(dest_path):
+        os.remove(dest_path)
+        raise RuntimeError("APK from apk_url failed signing certificate verification.")
+    return dest_path
 
 
 def download_moviebox_version(

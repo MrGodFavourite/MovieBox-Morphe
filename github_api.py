@@ -91,11 +91,6 @@ def get_last_built_state(own_repo: str) -> dict[str, Any] | None:
                 return data
             except json.JSONDecodeError:
                 pass
-        return {
-            "upstream_tag": rel.get("tag_name"),
-            "app_version": None,
-            "metadata_hash": None,
-        }
 
     return None
 
@@ -208,7 +203,7 @@ def download_release_asset(
 
 def publish_release(
     tag: str,
-    apk_path: str,
+    apk_paths: list[str],
     title: str,
     notes: str,
     prerelease: bool = False,
@@ -217,11 +212,11 @@ def publish_release(
     view = subprocess.run(["gh", "release", "view", tag], capture_output=True, text=True)
     if view.returncode == 0:
         print(f"  -> Release {tag} already exists; updating asset and notes...")
-        subprocess.run(["gh", "release", "upload", tag, apk_path, "--clobber"], check=True)
+        subprocess.run(["gh", "release", "upload", tag, *apk_paths, "--clobber"], check=True)
         subprocess.run(["gh", "release", "edit", tag, "--title", title, "--notes", notes], check=True)
         return
 
-    cmd = ["gh", "release", "create", tag, apk_path, "--title", title, "--notes", notes]
+    cmd = ["gh", "release", "create", tag, *apk_paths, "--title", title, "--notes", notes]
     if prerelease:
         cmd.append("--prerelease")
     subprocess.run(cmd, check=True)

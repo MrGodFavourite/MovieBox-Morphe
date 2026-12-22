@@ -2,8 +2,8 @@ name: Build MovieBox Morphe APK
 
 on:
   schedule:
-    # Run daily at 04:00 UTC (09:30 IST)
-    - cron: '0 4 * * *'
+    # Check for new patches every 6 hours
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -12,6 +12,10 @@ on:
         default: false
       tag:
         description: "Optional hxreborn/morphe-patches tag (e.g. v1.95.0)"
+        type: string
+        default: ""
+      apk_url:
+        description: "Optional direct link to the stock APK, if Uptodown fails"
         type: string
         default: ""
       no_release:
@@ -64,6 +68,7 @@ jobs:
 
       - name: Run MovieBox build pipeline
         env:
+          APK_URL: ${{ inputs.apk_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
@@ -79,7 +84,11 @@ jobs:
           if [ "${{ inputs.no_release }}" = "true" ]; then
             ARGS="$ARGS --no-release"
           fi
-          python -u main.py $ARGS
+          if [ -n "$APK_URL" ]; then
+            python -u main.py $ARGS --apk-url "$APK_URL"
+          else
+            python -u main.py $ARGS
+          fi
 
       - name: Upload APK artifact on dry-run (--no-release)
         if: ${{ inputs.no_release }}

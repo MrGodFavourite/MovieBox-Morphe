@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-from builder import patch_moviebox_apk
+from builder import sign_universal, patch_moviebox_apk
 from github_api import (
     UPSTREAM_REPO,
     check_moviebox_changes,
@@ -23,7 +23,7 @@ from patches import (
     get_moviebox_patches_for_version,
     get_moviebox_versions,
 )
-from uptodown import download_moviebox_version
+from uptodown import download_from_url, download_moviebox_version
 
 MORPHE_CLI_REPO = "MorpheApp/morphe-desktop"
 
@@ -34,12 +34,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--tag", type=str, default=None, help="Build a specific hxreborn/morphe-patches tag (implies --force)")
     parser.add_argument("--no-release", action="store_true", help="Build APK locally without publishing a GitHub Release")
     parser.add_argument("--skip-sig-check", action="store_true", help="Skip stock APK SHA-256 signer verification")
+    parser.add_argument("--apk-url", type=str, default=None, help="Direct link to the stock APK (skips Uptodown)")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    force = args.force or bool(args.tag)
+    force = args.force or bool(args.tag) or bool(args.apk_url)
     own_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
 
     print(f"[STEP 1] Checking latest release in {UPSTREAM_REPO}...")
@@ -103,7 +104,13 @@ def main() -> int:
     print("[STEP 5] Downloading matching MovieBox APK from Uptodown...")
     stock_apk = None
     target_version = None
-    for ver in supported_versions:
+    if args.apk_url:
+        target_version = supported_versions[0]
+        stock_apk = download_from_url(
+            args.apk_url, f"work/moviebox-stock-v{target_version}.apk",
+            verify_signature=not args.skip_sig_check,
+        )
+    for ver in ([] if args.apk_url else supported_versions):
         candidate = f"work/moviebox-stock-v{ver}.apk"
         try:
             stock_apk = download_moviebox_version(
@@ -124,8 +131,9 @@ def main() -> int:
         raise RuntimeError(f"No compatible patches found for {PACKAGE_NAME} v{target_version}.")
 
     print(f"[STEP 6] Patching MovieBox v{target_version} with ALL {len(patches_to_apply)} patches...")
-    output_apk = f"work/MovieBox-v{target_version}-morphe-{upstream_tag}.apk"
-    patch_moviebox_apk(cli_path, mpp_path, stock_apk, patches_to_apply, output_apk)
+    patched = "work/patched-unsigned.apk"
+    patch_moviebox_apk(cli_path, mpp_path, stock_apk, patches_to_apply, patched)
+    outputs = [sign_universal(patched, f"work/MovieBox-v{target_version}-morphe-{upstream_tag}")]
 
     state_payload = json.dumps({
         "upstream_tag": upstream_tag,
@@ -146,20 +154,20 @@ def main() -> int:
         f"Patched **MovieBox** (`{PACKAGE_NAME}`) using "
         f"[hxreborn/morphe-patches {upstream_tag}](https://github.com/{UPSTREAM_REPO}/releases/tag/{upstream_tag}).\n\n"
         f"- **App version:** `{target_version}`\n"
-        f"- **Architecture:** Universal / ARM64\n"
-        f"- **Source APK:** Uptodown (signing certificate verified)\n\n"
+        f"- **APK:** universal (arm64-v8a and armeabi-v7a)\n"
+        f"- **Source APK:** signing certificate verified\n\n"
         f"### Applied Patches ({len(patches_to_apply)})\n{patches_bullets}"
         f"{changes_section}\n\n"
         f"<!-- moviebox-state: {state_payload} -->"
     )
 
     if args.no_release:
-        print(f"[DONE] --no-release set. Built APK at: {os.path.abspath(output_apk)}")
+        print(f"[DONE] --no-release set. Built APKs: {outputs}")
         return 0
 
     print(f"[STEP 7] Publishing GitHub Release {upstream_tag}...")
     title = f"MovieBox v{target_version} ({upstream_tag})"
-    publish_release(upstream_tag, output_apk, title=title, notes=notes, prerelease=is_pre)
+    publish_release(upstream_tag, outputs, title=title, notes=notes, prerelease=is_pre)
     print("[DONE] Release published successfully.")
     return 0
 
