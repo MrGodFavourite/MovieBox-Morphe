@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🎬 MovieBox Morphe
+<img src="assets/logo.png" alt="MovieBox logo" width="96" />
+
+# MovieBox Morphe
 
 **Automated MovieBox builds from two patch sources**
 
@@ -23,6 +25,22 @@ Every release has both apps, each with its own download link.
 | MovieBox Miku | [naitiktuxx/mikupatches](https://github.com/naitiktuxx/mikupatches) (MovieBox only) | Chosen by the patches | `MovieBox-Miku-…apk` |
 
 MovieBox Miku appears as **Miku** on your phone. Its built-in update button checks this repository, so the repository must be public for it to work. It gets the default patches except `optimize_arm64_size`, which would remove 32-bit support.
+
+## 📸 Screenshots
+
+### MovieBox Morphe
+
+<p align="center">
+  <img src="assets/morphe-home.jpg" alt="MovieBox Morphe Home" width="240" />
+  <img src="assets/morphe-profile.jpg" alt="MovieBox Morphe Profile" width="240" />
+</p>
+
+### MovieBox Miku
+
+<p align="center">
+  <img src="assets/miku-home.jpg" alt="MovieBox Miku Home" width="240" />
+  <img src="assets/miku-settings.jpg" alt="MovieBox Miku Settings" width="240" />
+</p>
 
 ## ✨ Features
 
